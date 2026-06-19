@@ -1,0 +1,254 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Spare Parts POS — Backend API
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 15
+    MemorySize: 256
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref PosTable
+        S3_BUCKET: !Ref AssetsBucket
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: '1'
+        NODE_OPTIONS: '--enable-source-maps'
+        LOG_LEVEL: info
+        COGNITO_USER_POOL_ID: !Ref CognitoUserPool
+    Layers:
+      - !Ref CommonLayer
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
+      AllowHeaders: "'Content-Type,Authorization'"
+      AllowOrigin: "'*'"
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+Resources:
+  # ===== DynamoDB =====
+  PosTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'PosTable-${Stage}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+        - { AttributeName: GSI1PK, AttributeType: S }
+        - { AttributeName: GSI1SK, AttributeType: S }
+        - { AttributeName: GSI2PK, AttributeType: S }
+        - { AttributeName: GSI2SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - { AttributeName: GSI1PK, KeyType: HASH }
+            - { AttributeName: GSI1SK, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: GSI2
+          KeySchema:
+            - { AttributeName: GSI2PK, KeyType: HASH }
+            - { AttributeName: GSI2SK, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  # ===== S3 =====
+  AssetsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'pos-assets-${Stage}-${AWS::AccountId}'
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: ['*']
+            AllowedMethods: [GET, PUT, POST]
+            AllowedHeaders: ['*']
+            MaxAge: 3600
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # ===== Cognito =====
+  CognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub 'pos-users-${Stage}'
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+
+  CognitoUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub 'pos-app-${Stage}'
+      UserPoolId: !Ref CognitoUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  # ===== Common Layer =====
+  CommonLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: layers/common/
+      CompatibleRuntimes: [nodejs20.x]
+      RetentionPolicy: Delete
+
+  # ===== API Gateway =====
+  PosApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub 'pos-api-${Stage}'
+      StageName: !Ref Stage
+
+  # ===== Lambda Functions =====
+
+  # Products
+  ListProductsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/products/
+      Handler: list.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/products, Method: GET } }
+
+  GetProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/products/
+      Handler: get.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/products/{sku}, Method: GET } }
+
+  CreateProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/products/
+      Handler: create.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/products, Method: POST } }
+
+  UpdateProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/products/
+      Handler: update.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/products/{sku}, Method: PATCH } }
+
+  DeleteProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/products/
+      Handler: delete.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/products/{sku}, Method: DELETE } }
+
+  # Sales
+  CreateSaleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/sales/
+      Handler: create.handler
+      Timeout: 30
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/sales, Method: POST } }
+
+  ListSalesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/sales/
+      Handler: list.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/sales, Method: GET } }
+
+  GetSaleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/sales/
+      Handler: get.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/sales/{saleId}, Method: GET } }
+
+  # Customers
+  ListCustomersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/customers/
+      Handler: list.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/customers, Method: GET } }
+
+  CreateCustomerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/customers/
+      Handler: create.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/customers, Method: POST } }
+
+  # Reports
+  DailyReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/reports/
+      Handler: daily.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/reports/daily, Method: GET } }
+
+  SalesSummaryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/handlers/reports/
+      Handler: summary.handler
+      Events:
+        Api: { Type: Api, Properties: { RestApiId: !Ref PosApi, Path: /v1/reports/sales-summary, Method: GET } }
+
+  # IAM Policies for DynamoDB access
+  DynamoDBPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:Query
+              - dynamodb:TransactWriteItems
+            Resource:
+              - !GetAtt PosTable.Arn
+              - !Sub '${PosTable.Arn}/index/*'
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub 'https://${PosApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+  TableName:
+    Value: !Ref PosTable
+  BucketName:
+    Value: !Ref AssetsBucket
+  UserPoolId:
+    Value: !Ref CognitoUserPool
+  UserPoolClientId:
+    Value: !Ref CognitoUserPoolClient

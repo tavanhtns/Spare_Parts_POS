@@ -1,0 +1,36 @@
+node_modules/
+dist/
+.dist/
+build/
+.env
+.env.local
+.env.*.local
+*.local
+
+# AWS
+.aws-sam/
+samconfig.toml
+.serverless/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Frontend build
+frontend/dist/
+frontend/.vite/
+
+# Backend build
+backend/dist/
+backend/.build/
+
+# Test coverage
+coverage/
