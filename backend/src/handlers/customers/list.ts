@@ -24,7 +24,7 @@ export const handler: APIGatewayProxyHandler = async (event) => {
       })
     );
 
-    let items = result.Items?.map((i) => i.Data) ?? [];
+    let items = result.Items?.map((i) => i.Data ?? i) ?? [];
 
     if (search) {
       const q = search.toLowerCase();

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Plus, Search, Phone, Mail, Briefcase, UserCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Plus, Search, Phone, Mail, Briefcase, UserCheck, Eye, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -35,7 +37,7 @@ const MOCK_EMPLOYEES: Employee[] = [
     employeeId: 'emp004', tenantId: 't1', code: 'EMP-004',
     name: 'ນ. ມາລີ ແກ້ວສີ', phone: '020-8888-0404',
     position: 'ນັກບັນຊີ', department: 'ການເງິນ',
-    salary: 3200000, startDate: '2023-09-01', status: 'ON_LEAVE',
+    salary: 3200000, startDate: '2023-09-01', status: 'ACTIVE',
     createdAt: '2023-09-01T08:00:00Z', updatedAt: '2026-05-01T00:00:00Z',
   },
   {
@@ -48,28 +50,29 @@ const MOCK_EMPLOYEES: Employee[] = [
 ];
 
 const STATUS_LABEL: Record<string, string> = {
-  ACTIVE: 'ເຮັດວຽກ',
-  INACTIVE: 'ອອກ',
-  ON_LEAVE: 'ລາພັກ',
+  ACTIVE: 'ກຳລັງໃຊ້ງານ',
+  INACTIVE: 'ປິດໃຊ້ງານ',
 };
 
-const STATUS_VARIANT: Record<string, 'success' | 'danger' | 'warning'> = {
+const STATUS_VARIANT: Record<string, 'success' | 'danger'> = {
   ACTIVE: 'success',
   INACTIVE: 'danger',
-  ON_LEAVE: 'warning',
 };
 
 type ViewMode = 'grid' | 'table';
 
 export default function EmployeesPage() {
+  const navigate = useNavigate();
+  const [employees, setEmployees] = useState<Employee[]>(MOCK_EMPLOYEES);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [showForm, setShowForm] = useState(false);
   const [editEmployee, setEditEmployee] = useState<Employee | null>(null);
+  const [deleting, setDeleting] = useState<Employee | null>(null);
   const { currency } = useSettingsStore();
 
-  const filtered = MOCK_EMPLOYEES.filter((e) => {
+  const filtered = employees.filter((e) => {
     const matchSearch =
       e.name.toLowerCase().includes(search.toLowerCase()) ||
       e.code.toLowerCase().includes(search.toLowerCase()) ||
@@ -80,10 +83,9 @@ export default function EmployeesPage() {
   });
 
   const counts = {
-    ALL: MOCK_EMPLOYEES.length,
-    ACTIVE: MOCK_EMPLOYEES.filter((e) => e.status === 'ACTIVE').length,
-    ON_LEAVE: MOCK_EMPLOYEES.filter((e) => e.status === 'ON_LEAVE').length,
-    INACTIVE: MOCK_EMPLOYEES.filter((e) => e.status === 'INACTIVE').length,
+    ALL: employees.length,
+    ACTIVE: employees.filter((e) => e.status === 'ACTIVE').length,
+    INACTIVE: employees.filter((e) => e.status === 'INACTIVE').length,
   };
 
   const handleEdit = (emp: Employee) => {
@@ -115,7 +117,7 @@ export default function EmployeesPage() {
 
       {/* Status filter tabs */}
       <div className="flex gap-1 bg-brand-100 rounded-xl p-1 w-fit">
-        {(['ALL', 'ACTIVE', 'ON_LEAVE', 'INACTIVE'] as const).map((s) => (
+        {(['ALL', 'ACTIVE', 'INACTIVE'] as const).map((s) => (
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
@@ -125,7 +127,7 @@ export default function EmployeesPage() {
                 : 'text-slate-500 hover:text-brand-700'
             }`}
           >
-            {{ ALL: 'ທັງໝົດ', ACTIVE: 'ເຮັດວຽກ', ON_LEAVE: 'ລາພັກ', INACTIVE: 'ອອກ' }[s]}
+            {{ ALL: 'ທັງໝົດ', ACTIVE: 'ກຳລັງໃຊ້ງານ', INACTIVE: 'ປິດໃຊ້ງານ' }[s]}
             <span className="ml-1.5 bg-brand-200 text-brand-700 rounded-full px-1.5 py-0.5 text-[10px]">
               {counts[s]}
             </span>
@@ -153,7 +155,6 @@ export default function EmployeesPage() {
                 <th className="text-left text-xs font-medium text-slate-500 p-3 whitespace-nowrap">ຕຳແໜ່ງ</th>
                 <th className="text-left text-xs font-medium text-slate-500 p-3 whitespace-nowrap">ພະແນກ</th>
                 <th className="text-left text-xs font-medium text-slate-500 p-3 whitespace-nowrap">ເບີໂທ</th>
-                <th className="text-right text-xs font-medium text-slate-500 p-3 whitespace-nowrap">ເງິນເດືອນ</th>
                 <th className="text-left text-xs font-medium text-slate-500 p-3 whitespace-nowrap">ເລີ່ມວຽກ</th>
                 <th className="text-left text-xs font-medium text-slate-500 p-3">ສະຖານະ</th>
                 <th className="p-3" />
@@ -163,7 +164,8 @@ export default function EmployeesPage() {
               {filtered.map((emp) => (
                 <tr
                   key={emp.employeeId}
-                  className="border-b border-brand-50 hover:bg-brand-50/50 transition-colors"
+                  onClick={() => navigate(`/employees/${emp.employeeId}`)}
+                  className="group border-b border-brand-50 hover:bg-brand-50/50 transition-colors cursor-pointer"
                 >
                   <td className="p-3 text-xs font-mono text-brand-700 font-semibold">
                     {emp.code}
@@ -191,24 +193,36 @@ export default function EmployeesPage() {
                       {emp.phone}
                     </div>
                   </td>
-                  <td className="p-3 text-right font-semibold text-brand-700 whitespace-nowrap">
-                    {formatCurrency(emp.salary, currency)}
-                  </td>
                   <td className="p-3 text-xs text-slate-500 whitespace-nowrap">
                     {formatDate(emp.startDate)}
                   </td>
                   <td className="p-3">
-                    <Badge variant={STATUS_VARIANT[emp.status]}>
-                      {STATUS_LABEL[emp.status]}
-                    </Badge>
-                  </td>
-                  <td className="p-3">
                     <button
-                      onClick={() => handleEdit(emp)}
-                      className="text-xs text-slate-500 hover:text-brand-700 hover:bg-brand-50 px-2 py-1 rounded-lg transition-colors"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const next = emp.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+                        setEmployees(prev => prev.map(x => x.employeeId === emp.employeeId ? { ...x, status: next } : x));
+                        toast.success(`ປ່ຽນສະຖານະເປັນ "${STATUS_LABEL[next]}" ສຳເລັດ`);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all hover:opacity-80 hover:scale-105 ${
+                        emp.status === 'ACTIVE'
+                          ? 'bg-green-50 text-green-600 hover:bg-green-100'
+                          : 'bg-red-50 text-red-500 hover:bg-red-100'
+                      }`}
                     >
-                      ແກ້ໄຂ
+                      <span className={`w-1.5 h-1.5 rounded-full ${emp.status === 'ACTIVE' ? 'bg-green-500' : 'bg-red-400'}`} />
+                      {STATUS_LABEL[emp.status]}
                     </button>
+                  </td>
+                  <td className="p-3 sticky right-0 bg-white group-hover:bg-brand-50/50">
+                    <div className="flex items-center justify-end gap-1">
+                      <button onClick={(e) => { e.stopPropagation(); navigate(`/employees/${emp.employeeId}`); }}
+                        className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-500 transition-colors"><Eye size={14}/></button>
+                      <button onClick={(e) => { e.stopPropagation(); handleEdit(emp); }}
+                        className="p-1.5 rounded-lg hover:bg-brand-50 text-slate-400 hover:text-brand-500 transition-colors"><Pencil size={14}/></button>
+                      <button onClick={(e) => { e.stopPropagation(); setDeleting(emp); }}
+                        className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"><Trash2 size={14}/></button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -221,7 +235,40 @@ export default function EmployeesPage() {
         open={showForm}
         onClose={() => setShowForm(false)}
         employee={editEmployee}
+        onSave={(data) => {
+          if (editEmployee) {
+            setEmployees(prev => prev.map(e =>
+              e.employeeId === editEmployee.employeeId ? { ...e, ...data } : e
+            ));
+          }
+        }}
       />
+
+      {/* Delete confirm */}
+      {deleting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+            <h3 className="text-base font-bold text-slate-800">ຢືນຢັນການລົບ</h3>
+            <p className="text-sm text-slate-500">
+              ທ່ານຕ້ອງການລົບ <span className="font-semibold text-slate-700">{deleting.name}</span> ອອກຈາກລະບົບ?
+            </p>
+            <div className="flex justify-end gap-3 pt-1">
+              <button onClick={() => setDeleting(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition-colors">
+                ຍົກເລີກ
+              </button>
+              <button onClick={() => {
+                setEmployees(prev => prev.filter(e => e.employeeId !== deleting.employeeId));
+                toast.success('ລົບພະນັກງານສຳເລັດ');
+                setDeleting(null);
+              }}
+                className="px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-colors">
+                ລົບ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

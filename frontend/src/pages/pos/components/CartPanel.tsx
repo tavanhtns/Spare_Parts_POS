@@ -4,13 +4,18 @@ import { formatCurrency } from '@/lib/formatters';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { CustomerPicker } from './CustomerPicker';
+
+export interface Customer { id: string; code: string; name: string; phone: string; email?: string; location?: string; }
 
 interface CartPanelProps {
   onCheckout: () => void;
   disabled: boolean;
+  customer: Customer | null;
+  onCustomerChange: (c: Customer | null) => void;
 }
 
-export function CartPanel({ onCheckout, disabled }: CartPanelProps) {
+export function CartPanel({ onCheckout, disabled, customer, onCustomerChange }: CartPanelProps) {
   const { items, updateQty, removeItem, discountAmount, discountType } = useCartStore();
   const { currency, vatEnabled, vatRate } = useSettingsStore();
 
@@ -25,9 +30,12 @@ export function CartPanel({ onCheckout, disabled }: CartPanelProps) {
   return (
     <div className="card flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="p-3 border-b border-brand-100 flex items-center justify-between">
-        <span className="text-sm font-semibold text-brand-700">ກະຕ່າ</span>
-        <span className="badge bg-brand-100 text-brand-700">{items.length} ລາຍການ</span>
+      <div className="p-3 border-b border-brand-100 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-brand-700">ກະຕ່າ</span>
+          <span className="badge bg-brand-100 text-brand-700">{items.length} ລາຍການ</span>
+        </div>
+        <CustomerPicker value={customer} onChange={onCustomerChange} />
       </div>
 
       {/* Items */}

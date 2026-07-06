@@ -12,10 +12,13 @@ const pageTitles: Record<string, string> = {
   '/purchases/receive':   'ກວດເຄື່ອງເຂົ້າສາງ',
   '/purchases/suppliers': 'ຜູ້ສະໜອງ',
   '/purchases/history':   'ປະຫວັດນຳເຂົ້າ',
-  '/purchases': 'ການຊື້',
+  '/purchases': 'ສ້າງໃບສັ່ງຊື້',
   '/sales': 'ປະຫວັດການຂາຍ',
   '/finance': 'ລາຍຮັບ-ລາຍຈ່າຍ',
+  '/barcodes': 'ຈັດການບາໂຄ້ດ',
   '/reports': 'ລາຍງານ',
+  '/receivables': 'ໜີ້ຕ້ອງຮັບ',
+  '/notifications': 'ແຈ້ງເຕືອນ',
   '/employees': 'ພະນັກງານ',
   '/users': 'ຜູ້ໃຊ້ & ສິດທິ',
   '/settings/notifications': 'ຕັ້ງຄ່າແຈ້ງເຕືອນ',
@@ -31,10 +34,10 @@ export function AppShell() {
 
   const title = Object.entries(pageTitles).find(([k]) =>
     location.pathname.startsWith(k)
-  )?.[1] ?? 'Spare Parts POS';
+  )?.[1] ?? 'Systory Spare Parts POS';
 
   return (
-    <div className="flex h-screen overflow-hidden bg-brand-50">
+    <div className="flex h-screen overflow-hidden bg-slate-50">
       {/* Mobile sidebar overlay */}
       {mobileOpen && (
         <div

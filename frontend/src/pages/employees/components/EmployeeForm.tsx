@@ -23,6 +23,7 @@ const PERMISSIONS = [
   { key: 'finance',          label: 'ລາຍຮັບ-ລາຍຈ່າຍ' },
   { key: 'customers',        label: 'ລູກຄ້າ' },
   { key: 'employees',        label: 'ພະນັກງານ' },
+  { key: 'barcodes',         label: 'ຈັດການບາໂຄ້ດ' },
   { key: 'settings',         label: 'ຕັ້ງຄ່າ' },
 ];
 
@@ -31,7 +32,7 @@ const DEFAULT_PERMS: Record<PermKey, boolean> = {
   dashboard: true, pos: true, salesHistory: false,
   inventory: false, purchases: false, receiveGoods: false,
   suppliers: false, purchaseHistory: false, finance: false,
-  customers: false, employees: false, settings: false,
+  customers: false, employees: false, barcodes: false, settings: false,
 };
 
 const schema = z.object({
@@ -56,6 +57,7 @@ interface EmployeeFormProps {
   open: boolean;
   onClose: () => void;
   employee?: Employee | null;
+  onSave?: (data: any) => void;
 }
 
 const DEPARTMENTS = [

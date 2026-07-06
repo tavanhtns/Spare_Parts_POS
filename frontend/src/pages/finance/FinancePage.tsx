@@ -160,6 +160,83 @@ function EntryFormModal({
   );
 }
 
+// ---- Detail Modal ----
+function EntryDetailModal({
+  entry,
+  currency,
+  onEdit,
+  onClose,
+}: {
+  entry: FinanceEntry;
+  currency: 'LAK' | 'THB' | 'USD';
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  const isIncome = entry.type === 'INCOME';
+  const fmt = (n: number) => formatCurrency(n, currency);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md" onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className={cn('px-5 py-4 rounded-t-2xl flex items-center justify-between', isIncome ? 'bg-emerald-50' : 'bg-red-50')}>
+          <div className="flex items-center gap-3">
+            <div className={cn('p-2.5 rounded-xl', isIncome ? 'bg-emerald-100' : 'bg-red-100')}>
+              {isIncome ? <TrendingUp size={20} className="text-emerald-600" /> : <TrendingDown size={20} className="text-red-500" />}
+            </div>
+            <div>
+              <p className={cn('font-semibold text-base', isIncome ? 'text-emerald-700' : 'text-red-600')}>{entry.category}</p>
+              <p className="text-xs text-slate-400">{entry.date}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/60 text-slate-400">
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Amount */}
+        <div className="px-5 py-4 border-b border-slate-100 text-center">
+          <p className="text-xs text-slate-400 mb-1">{isIncome ? 'ລາຍຮັບ' : 'ລາຍຈ່າຍ'}</p>
+          <p className={cn('text-3xl font-bold', isIncome ? 'text-emerald-600' : 'text-red-500')}>
+            {isIncome ? '+' : '-'}{fmt(entry.amount)}
+          </p>
+        </div>
+
+        {/* Details */}
+        <div className="px-5 py-4 space-y-3">
+          {[
+            { label: 'ລາຍລະອຽດ', value: entry.description },
+            { label: 'ໝວດໝູ່', value: entry.category },
+            { label: 'ວັນທີ', value: entry.date },
+            { label: 'ໝາຍເຫດ', value: entry.note || '—' },
+          ].map(({ label, value }) => (
+            <div key={label} className="flex justify-between items-start gap-4">
+              <span className="text-xs text-slate-400 shrink-0 w-24">{label}</span>
+              <span className="text-sm text-slate-700 font-medium text-right">{value}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Actions */}
+        <div className="px-5 pb-5 flex gap-2">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition-colors"
+          >
+            ປິດ
+          </button>
+          <button
+            onClick={onEdit}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors flex items-center justify-center gap-1.5"
+          >
+            <Pencil size={14} /> ແກ້ໄຂ
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---- Main Page ----
 export default function FinancePage() {
   const { currency } = useSettingsStore();
@@ -170,6 +247,7 @@ export default function FinancePage() {
   const [dateTo, setDateTo] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<FinanceEntry | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<FinanceEntry | null>(null);
 
   const filtered = useMemo(() => {
     return entries.filter((e) => {
@@ -319,7 +397,7 @@ export default function FinancePage() {
                   <td colSpan={7} className="text-center py-12 text-slate-400">ບໍ່ພົບຂໍ້ມູນ</td>
                 </tr>
               ) : filtered.map((entry) => (
-                <tr key={entry.id} className="hover:bg-brand-50/50 transition-colors">
+                <tr key={entry.id} onClick={() => setSelectedEntry(entry)} className="hover:bg-brand-50/50 transition-colors cursor-pointer">
                   <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{entry.date}</td>
                   <td className="px-4 py-3">
                     <span className={cn(
@@ -351,13 +429,13 @@ export default function FinancePage() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => { setEditTarget(entry); setShowForm(true); }}
+                        onClick={e => { e.stopPropagation(); setEditTarget(entry); setShowForm(true); }}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-brand-700 hover:bg-brand-50 transition-colors"
                       >
                         <Pencil size={14} />
                       </button>
                       <button
-                        onClick={() => handleDelete(entry.id)}
+                        onClick={e => { e.stopPropagation(); handleDelete(entry.id); }}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                       >
                         <Trash2 size={14} />
@@ -384,6 +462,16 @@ export default function FinancePage() {
           </div>
         )}
       </div>
+
+      {/* Detail modal */}
+      {selectedEntry && !showForm && (
+        <EntryDetailModal
+          entry={selectedEntry}
+          currency={currency}
+          onEdit={() => { setEditTarget(selectedEntry); setSelectedEntry(null); setShowForm(true); }}
+          onClose={() => setSelectedEntry(null)}
+        />
+      )}
 
       {/* Form modal */}
       {showForm && (

@@ -101,19 +101,7 @@ export default function NotificationSettingsPage() {
                   <p className="text-xs text-slate-400 mt-0.5">{s.description}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-6 flex-shrink-0">
-                <div className="text-center">
-                  <p className="text-xs text-slate-400 mb-1.5">ເປີດ</p>
-                  <Toggle checked={s.enabled} onChange={() => toggle(s.id, 'enabled')} />
-                </div>
-                <div className="text-center">
-                  <p className="text-xs text-slate-400 mb-1.5">ສຽງ</p>
-                  <Toggle
-                    checked={s.sound && s.enabled}
-                    onChange={() => toggle(s.id, 'sound')}
-                  />
-                </div>
-              </div>
+              <Toggle checked={s.enabled} onChange={() => toggle(s.id, 'enabled')} />
             </div>
           ))}
         </div>

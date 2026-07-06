@@ -9,12 +9,10 @@
   }
 
   body {
-    @apply bg-brand-50 text-slate-800;
+    @apply bg-slate-50 text-slate-800;
   }
 
-  * {
-    @apply border-brand-100;
-  }
+
 }
 
 @layer components {
@@ -63,7 +61,7 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  @apply bg-brand-50;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   @apply bg-brand-200 rounded-full;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -29,6 +29,9 @@ const schema = z.object({
   receiptWidth: z.enum(['56mm', '80mm']),
   vatRate: z.coerce.number().min(0).max(100),
   vatEnabled: z.boolean(),
+  discountEnabled: z.boolean(),
+  discountMaxPercent: z.coerce.number().min(0).max(100),
+  discountMaxAmount: z.coerce.number().min(0),
   receiptFooter: z.string().optional(),
 });
 
@@ -72,7 +75,7 @@ function ReceiptPreview({
       {/* Header */}
       <div className="text-center" style={{ paddingBottom: 6 }}>
         <p className="font-bold text-slate-900" style={{ fontSize: '15px', letterSpacing: '0.03em' }}>
-          {shopName || 'Spare Parts POS'}
+          {shopName || 'Systory Spare Parts POS'}
         </p>
         {showOnReceipt && (
           <p style={{ fontSize: '10px', color: '#628ECB', marginTop: 2 }}>
@@ -189,7 +192,7 @@ function printReceiptHtml(props: ReceiptPreviewProps) {
 </style>
 </head><body>
 <div class="receipt">
-  <div class="shop-name">${shopName || 'Spare Parts POS'}</div>
+  <div class="shop-name">${shopName || 'Systory Spare Parts POS'}</div>
   ${showOnReceipt ? `<div class="open-hours">ເປີດບໍລິການ: ${openTime} - ${closeTime}</div>` : ''}
   <hr class="hr"/>
   <div class="section-title">ໃບຮັບເງິນ</div>
@@ -243,14 +246,33 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 }
 
 // ---- Upload box ----
-function UploadBox({ label }: { label: string }) {
+function UploadBox({ label, value, onChange }: { label: string; value?: string; onChange?: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+
+  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { alert('ໄຟລ໌ໃຫຍ່ເກີນ 2MB'); return; }
+    const reader = new FileReader();
+    reader.onload = ev => onChange?.(ev.target?.result as string);
+    reader.readAsDataURL(file);
+  }
+
   return (
-    <div className="border-2 border-dashed border-brand-200 rounded-xl p-4 flex items-center gap-3 cursor-pointer hover:border-brand-500 hover:bg-brand-50 transition-colors">
-      <div className="w-12 h-12 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center flex-shrink-0">
-        <ImagePlus size={20} className="text-brand-300" />
-      </div>
+    <div
+      onClick={() => ref.current?.click()}
+      className="border-2 border-dashed border-brand-200 rounded-xl p-4 flex items-center gap-3 cursor-pointer hover:border-brand-500 hover:bg-brand-50 transition-colors"
+    >
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+      {value ? (
+        <img src={value} alt="" className="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-brand-200" />
+      ) : (
+        <div className="w-12 h-12 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center flex-shrink-0">
+          <ImagePlus size={20} className="text-brand-300" />
+        </div>
+      )}
       <div>
-        <p className="text-sm font-medium text-brand-500">{label}</p>
+        <p className="text-sm font-medium text-brand-500">{value ? 'ປ່ຽນຮູບ' : label}</p>
         <p className="text-xs text-slate-400">ໄຟລ໌ບໍ່ເກີນ 2MB</p>
       </div>
     </div>
@@ -259,7 +281,7 @@ function UploadBox({ label }: { label: string }) {
 
 // ---- Main page ----
 export default function SettingsPage() {
-  const { currency, vatRate, vatEnabled, shopName, setCurrency, setVat, setShopName } = useSettingsStore();
+  const { currency, vatRate, vatEnabled, discountEnabled, discountMaxPercent, discountMaxAmount, shopName, address, phone, email, openTime, closeTime, showOnReceipt, receiptFooter, receiptWidth, shopLogo, receiptImage, setCurrency, setVat, setShopInfo, setDiscountSettings, setShopLogo, setReceiptImage } = useSettingsStore();
   const [printerConn, setPrinterConn] = useState<'USB' | 'NETWORK' | 'BLUETOOTH'>('USB');
   const [printerIp, setPrinterIp] = useState('192.168.1.100');
   const [printerPort, setPrinterPort] = useState('9100');
@@ -271,16 +293,19 @@ export default function SettingsPage() {
     resolver: zodResolver(schema),
     defaultValues: {
       shopName,
-      address: '',
-      phone: '',
-      email: '',
-      openTime: '08:00',
-      closeTime: '20:00',
-      showOnReceipt: true,
-      receiptWidth: '80mm',
+      address: address || '',
+      phone: phone || '',
+      email: email || '',
+      openTime: openTime || '08:00',
+      closeTime: closeTime || '20:00',
+      showOnReceipt: showOnReceipt ?? true,
+      receiptWidth: receiptWidth || '80mm',
       vatRate,
       vatEnabled,
-      receiptFooter: '',
+      discountEnabled,
+      discountMaxPercent,
+      discountMaxAmount,
+      receiptFooter: receiptFooter || '',
     },
   });
 
@@ -288,8 +313,19 @@ export default function SettingsPage() {
 
   const onSubmit = async (data: FormData) => {
     await new Promise((r) => setTimeout(r, 400));
-    setShopName(data.shopName);
+    setShopInfo({
+      shopName: data.shopName,
+      address: data.address || '',
+      phone: data.phone || '',
+      email: data.email || '',
+      openTime: data.openTime,
+      closeTime: data.closeTime,
+      showOnReceipt: data.showOnReceipt,
+      receiptFooter: data.receiptFooter || '',
+      receiptWidth: data.receiptWidth,
+    });
     setVat(data.vatRate, data.vatEnabled);
+    setDiscountSettings({ discountEnabled: data.discountEnabled, discountMaxPercent: data.discountMaxPercent, discountMaxAmount: data.discountMaxAmount, discountRequireNote: false, discountPresets: [] });
     toast.success('ບັນທຶກຂໍ້ມູນຮ້ານສຳເລັດ');
   };
 
@@ -442,7 +478,7 @@ export default function SettingsPage() {
 
           {/* ອາກອນ + VAT toggle */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
-            <div>
+            <div className={`transition-opacity ${watched.vatEnabled ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
               <label className="block text-sm font-medium text-slate-700 mb-2">ອາກອນ (%)</label>
               <div className="relative">
                 <input
@@ -450,6 +486,7 @@ export default function SettingsPage() {
                   type="number"
                   min={0}
                   max={100}
+                  disabled={!watched.vatEnabled}
                   className="input-field pr-10 h-12 text-base"
                 />
                 <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">%</span>
@@ -472,77 +509,63 @@ export default function SettingsPage() {
             </div>
           </div>
 
+          {/* ສ່ວນຫຼຸດ */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-end">
+            {/* Max % */}
+            <div className={`transition-opacity ${watched.discountEnabled ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
+              <label className="block text-sm font-medium text-slate-700 mb-2">ສ່ວນຫຼຸດສູງສຸດ (%)</label>
+              <div className="relative">
+                <input
+                  {...register('discountMaxPercent')}
+                  type="number"
+                  min={0}
+                  max={100}
+                  disabled={!watched.discountEnabled}
+                  className="input-field pr-10 h-12 text-base"
+                />
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium">%</span>
+              </div>
+            </div>
+            {/* Max ₭ */}
+            <div className={`transition-opacity ${watched.discountEnabled ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
+              <label className="block text-sm font-medium text-slate-700 mb-2">ສ່ວນຫຼຸດສູງສຸດ (ກີບ)</label>
+              <div className="relative">
+                <input
+                  {...register('discountMaxAmount')}
+                  type="number"
+                  min={0}
+                  disabled={!watched.discountEnabled}
+                  className="input-field pr-12 h-12 text-base"
+                  placeholder="0"
+                />
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-xs">₭</span>
+              </div>
+            </div>
+            {/* Toggle */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">ເປີດໃຊ້ສ່ວນຫຼຸດ</label>
+              <Controller
+                control={control}
+                name="discountEnabled"
+                render={({ field }) => (
+                  <div className="input-field h-12 flex items-center justify-between text-base cursor-pointer" onClick={() => field.onChange(!field.value)}>
+                    <span className="text-slate-600">{field.value ? 'ເປີດໃຊ້' : 'ປິດໃຊ້'}</span>
+                    <Toggle checked={field.value} onChange={field.onChange} />
+                  </div>
+                )}
+              />
+            </div>
+          </div>
+
           {/* Upload boxes */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">ໂລໂກ້ຮ້ານ</label>
-              <UploadBox label="ເລືອກໂລໂກ້" />
+              <UploadBox label="ເລືອກໂລໂກ້" value={shopLogo} onChange={setShopLogo} />
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">ຮູບພາບທ້າຍໃບບິນ</label>
-              <UploadBox label="ເລືອກຮູບ" />
-            </div>
-          </div>
-
-          {/* ===== Printer section ===== */}
-          <div className="border-t border-brand-100 pt-6 space-y-5">
-            <h3 className="text-base font-semibold text-brand-700 flex items-center gap-2">
-              <Printer size={16} /> ຕັ້ງຄ່າເຄື່ອງພິມ
-            </h3>
-
-            {/* Connection type */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">ປະເພດການເຊື່ອມຕໍ່</label>
-              <div className="grid grid-cols-3 gap-2 p-1.5 bg-brand-50 border border-brand-200 rounded-xl">
-                {(['USB', 'NETWORK', 'BLUETOOTH'] as const).map((t) => (
-                  <button key={t} type="button" onClick={() => setPrinterConn(t)}
-                    className={`py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      printerConn === t ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-500 hover:text-brand-700'
-                    }`}>
-                    {t === 'USB' ? 'USB' : t === 'NETWORK' ? 'Network' : 'Bluetooth'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Network IP/Port */}
-            {printerConn === 'NETWORK' && (
-              <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">IP Address</label>
-                  <input value={printerIp} onChange={e => setPrinterIp(e.target.value)}
-                    placeholder="192.168.1.100" className="input-field h-12 text-base" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Port</label>
-                  <input value={printerPort} onChange={e => setPrinterPort(e.target.value)}
-                    placeholder="9100" className="input-field h-12 text-base" />
-                </div>
-              </div>
-            )}
-
-            {/* Copies + toggles */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-start">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">ຈຳນວນສຳເນົາ</label>
-                <div className="flex items-center gap-3">
-                  <button type="button" onClick={() => setCopies(Math.max(1, copies - 1))}
-                    className="w-10 h-10 rounded-xl border border-brand-200 flex items-center justify-center text-brand-700 hover:bg-brand-50 text-lg font-bold">−</button>
-                  <span className="w-8 text-center font-semibold text-slate-700 text-base">{copies}</span>
-                  <button type="button" onClick={() => setCopies(Math.min(5, copies + 1))}
-                    className="w-10 h-10 rounded-xl border border-brand-200 flex items-center justify-center text-brand-700 hover:bg-brand-50 text-lg font-bold">+</button>
-                </div>
-              </div>
-              <div className="space-y-3">
-                <div className="input-field h-12 flex items-center justify-between text-base">
-                  <span className="text-slate-600">ຕັດກະດາດອັດຕະໂນມັດ</span>
-                  <Toggle checked={autoCut} onChange={setAutoCut} />
-                </div>
-                <div className="input-field h-12 flex items-center justify-between text-base">
-                  <span className="text-slate-600">ເປີດລີ້ນຊັກເງິນ</span>
-                  <Toggle checked={openDrawer} onChange={setOpenDrawer} />
-                </div>
-              </div>
+              <UploadBox label="ເລືອກຮູບ" value={receiptImage} onChange={setReceiptImage} />
             </div>
           </div>
         </div>

@@ -85,20 +85,6 @@ export default function PurchaseHistoryPage() {
             leftIcon={<Search size={15} />}
             className="max-w-xs"
           />
-          <div className="flex gap-1 bg-brand-50 p-1 rounded-xl">
-            {tabs.map(t => (
-              <button
-                key={t.value}
-                onClick={() => setTab(t.value)}
-                className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
-                  tab === t.value ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-500 hover:text-brand-700'
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Table */}
@@ -111,7 +97,6 @@ export default function PurchaseHistoryPage() {
                 <th className="text-center py-2 px-3 text-xs text-slate-500 font-medium">ວັນທີ</th>
                 <th className="text-center py-2 px-3 text-xs text-slate-500 font-medium">ລາຍການ</th>
                 <th className="text-right py-2 px-3 text-xs text-slate-500 font-medium">ມູນຄ່າ</th>
-                <th className="text-center py-2 px-3 text-xs text-slate-500 font-medium">ສະຖານະ</th>
                 <th className="py-2 px-3" />
               </tr>
             </thead>
@@ -125,11 +110,6 @@ export default function PurchaseHistoryPage() {
                     <td className="py-3 px-3 text-center text-slate-500">{r.date}</td>
                     <td className="py-3 px-3 text-center text-slate-600">{r.items}</td>
                     <td className="py-3 px-3 text-right font-medium text-slate-700">{formatCurrency(r.total, 'LAK')}</td>
-                    <td className="py-3 px-3 text-center">
-                      <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium', s.color)}>
-                        {s.icon}{s.label}
-                      </span>
-                    </td>
                     <td className="py-3 px-3">
                       <button onClick={() => setSelected(r)} className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors">
                         <Eye size={15} />

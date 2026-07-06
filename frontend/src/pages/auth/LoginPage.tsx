@@ -90,7 +90,7 @@ export function LoginPage() {
           <div className="w-14 h-14 bg-brand-700 rounded-2xl flex items-center justify-center mb-3">
             <Wrench size={28} className="text-white" />
           </div>
-          <h1 className="text-xl font-bold text-brand-700">Spare Parts POS</h1>
+          <h1 className="text-xl font-bold text-brand-700">Systory Spare Parts POS</h1>
           <p className="text-sm text-slate-500 mt-1">ເຂົ້າສູ່ລະບົບ</p>
         </div>
 

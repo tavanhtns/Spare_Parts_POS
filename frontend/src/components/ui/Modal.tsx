@@ -7,7 +7,7 @@ interface ModalProps {
   onClose: () => void;
   title?: string;
   children: ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | 'full';
   footer?: ReactNode;
 }
 
@@ -22,10 +22,13 @@ export function Modal({ open, onClose, title, children, size = 'md', footer }: M
   if (!open) return null;
 
   const sizes = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-2xl',
+    sm:   'max-w-sm',
+    md:   'max-w-md',
+    lg:   'max-w-lg',
+    xl:   'max-w-2xl',
+    '2xl': 'max-w-5xl',
+    '3xl': 'max-w-[1200px]',
+    full: 'max-w-[95vw]',
   };
 
   return (
@@ -34,7 +37,7 @@ export function Modal({ open, onClose, title, children, size = 'md', footer }: M
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className={cn('card relative w-full z-10 flex flex-col max-h-[90vh]', sizes[size])}>
+      <div className={cn('card relative w-full z-10 flex flex-col max-h-[95vh] min-h-[60vh]', sizes[size])}>
         {title && (
           <div className="flex items-center justify-between p-4 border-b border-brand-100">
             <h2 className="text-base font-semibold text-brand-700">{title}</h2>

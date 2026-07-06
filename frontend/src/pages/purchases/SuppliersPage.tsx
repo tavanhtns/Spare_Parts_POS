@@ -92,7 +92,10 @@ export default function SuppliersPage() {
             leftIcon={<Search size={15} />}
             className="max-w-xs"
           />
-          <Button size="sm" onClick={openAdd}><Plus size={14} /> ເພີ່ມຜູ້ສະໜອງ</Button>
+          <button onClick={openAdd}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-white bg-brand-500 hover:bg-brand-700 shadow transition-colors whitespace-nowrap">
+            <Plus size={15} /> ເພີ່ມຜູ້ສະໜອງ
+          </button>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Save, Package, Plus, Trash2, Barcode } from 'lucide-react';
+import { Save, Package, Barcode, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -13,12 +13,6 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
   );
 }
 
-interface UnitItem {
-  id: string;
-  name: string;
-  abbr: string;
-}
-
 type BarcodeFormat = 'CODE128' | 'CODE39' | 'EAN13' | 'QR';
 
 export default function StockSettingsPage() {
@@ -27,26 +21,6 @@ export default function StockSettingsPage() {
   const [trackSerial, setTrackSerial] = useState(false);
   const [allowNegative, setAllowNegative] = useState(false);
   const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat>('CODE128');
-  const [units, setUnits] = useState<UnitItem[]>([
-    { id: '1', name: 'ຊິ້ນ',   abbr: 'ຊິ້ນ' },
-    { id: '2', name: 'ກ່ອງ',   abbr: 'ກ່ອງ' },
-    { id: '3', name: 'ຊຸດ',    abbr: 'ຊຸດ' },
-    { id: '4', name: 'ລິດ',    abbr: 'ລ' },
-    { id: '5', name: 'ກິໂລ',   abbr: 'ກກ' },
-  ]);
-  const [newUnit, setNewUnit] = useState('');
-  const [newAbbr, setNewAbbr] = useState('');
-
-  function addUnit() {
-    if (!newUnit || !newAbbr) return;
-    setUnits(prev => [...prev, { id: String(Date.now()), name: newUnit, abbr: newAbbr }]);
-    setNewUnit(''); setNewAbbr('');
-  }
-
-  function removeUnit(id: string) {
-    setUnits(prev => prev.filter(u => u.id !== id));
-  }
-
   function handleSave() {
     toast.success('ບັນທຶກການຕັ້ງຄ່າສາງສຳເລັດ');
   }
@@ -147,37 +121,6 @@ export default function StockSettingsPage() {
         </div>
       </div>
 
-      {/* Units */}
-      <div className="card p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-brand-700 flex items-center gap-2">
-          <Package size={16} /> ຫົວໜ່ວຍນັບ
-        </h3>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {units.map((u) => (
-            <div key={u.id} className="flex items-center justify-between p-2.5 bg-brand-50 rounded-xl">
-              <div>
-                <p className="text-sm font-medium text-slate-700">{u.name}</p>
-                <p className="text-xs text-slate-400">{u.abbr}</p>
-              </div>
-              <button onClick={() => removeUnit(u.id)}
-                className="p-1 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <input value={newUnit} onChange={e => setNewUnit(e.target.value)}
-            placeholder="ຊື່ຫົວໜ່ວຍ" className="input-field flex-1" />
-          <input value={newAbbr} onChange={e => setNewAbbr(e.target.value)}
-            placeholder="ຕົວຫຍໍ້" className="input-field w-24" />
-          <Button variant="secondary" size="sm" onClick={addUnit}>
-            <Plus size={14} /> ເພີ່ມ
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }

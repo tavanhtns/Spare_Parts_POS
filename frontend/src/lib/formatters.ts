@@ -4,11 +4,14 @@ export function formatCurrency(
   amount: number,
   currency: 'LAK' | 'THB' | 'USD' = 'LAK'
 ): string {
-  const localeMap = { LAK: 'lo-LA', THB: 'th-TH', USD: 'en-US' };
-  return new Intl.NumberFormat(localeMap[currency], {
+  if (currency === 'LAK') {
+    return '₭' + new Intl.NumberFormat('lo-LA', { minimumFractionDigits: 0 }).format(amount);
+  }
+  const localeMap = { THB: 'th-TH', USD: 'en-US' } as const;
+  return new Intl.NumberFormat(localeMap[currency as 'THB' | 'USD'], {
     style: 'currency',
     currency,
-    minimumFractionDigits: currency === 'LAK' ? 0 : 2,
+    minimumFractionDigits: 2,
   }).format(amount);
 }
 
